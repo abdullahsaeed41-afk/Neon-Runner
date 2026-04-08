@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Runner - 3D Endless Game</title>
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%231a0b2e'/><stop offset='100%25' stop-color='%230a192f'/></linearGradient><linearGradient id='neon' x1='0%25' y1='100%25' x2='100%25' y2='0%25'><stop offset='0%25' stop-color='%2300f0ff'/><stop offset='100%25' stop-color='%23bd00ff'/></linearGradient><filter id='glow' x='-20%25' y='-20%25' width='140%25' height='140%25'><feGaussianBlur stdDeviation='4' result='blur'/><feMerge><feMergeNode in='blur'/><feMergeNode in='blur'/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><rect width='100' height='100' rx='25' fill='url(%23bg)'/><circle cx='50' cy='50' r='38' fill='none' stroke='rgba(255,255,255,0.1)' stroke-width='4'/><polygon points='50,15 80,32.5 80,67.5 50,85 20,67.5 20,32.5' fill='none' stroke='rgba(0,240,255,0.4)' stroke-width='2'/><path d='M35 70 L35 30 L65 70 L65 30' stroke='url(%23neon)' stroke-width='12' fill='none' stroke-linejoin='round' stroke-linecap='round' filter='url(%23glow)'/><circle cx='75' cy='25' r='5' fill='%23ffd700' filter='url(%23glow)'/><circle cx='25' cy='75' r='3' fill='%2300ff00' filter='url(%23glow)'/></svg>">
+    <!-- Google Fonts: Orbitron for that neon/sci-fi look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- External Libraries -->
+    <!-- Three.js and Post-Processing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <!-- GSAP for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body>
+    <!-- 3D Canvas Container -->
+    <div id="game-container"></div>
+
+    <!-- UI Overlay container -->
+    <div id="ui-layer">
+        
+        <!-- HUD (Heads Up Display) -->
+        <div id="hud" class="hidden">
+            <div class="hud-top">
+                <div class="score-container">
+                    <span class="label">SCORE</span>
+                    <span id="score-display" class="value">0</span>
+                </div>
+                <div class="high-score-container">
+                    <span class="label">BEST</span>
+                    <span id="hud-high-score-display" class="value text-secondary">0</span>
+                </div>
+                <div class="coins-container">
+                    <span class="label">COINS</span>
+                    <span id="coins-display" class="value">0</span>
+                </div>
+                <div class="pause-btn-container">
+                    <button id="pause-btn" class="glass-btn icon-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Menu -->
+        <div id="main-menu" class="screen active">
+            <div class="glass-panel">
+                <h1 class="game-title">NEON<br/><span class="text-accent">RUNNER</span></h1>
+                <p class="subtitle">Swipe or use Arrow Keys to move.</p>
+                <div class="high-score-display">
+                    High Score: <span id="menu-high-score">0</span>
+                </div>
+                <button id="start-btn" class="glow-btn">START GAME</button>
+                <button id="shop-btn" class="secondary-btn" style="margin-top: 1rem; width: 100%;">SKIN SHOP</button>
+                <button id="settings-btn" class="secondary-btn" style="margin-top: 0.5rem; width: 100%;">SETTINGS</button>
+            </div>
+            <div class="controls-hint">
+                <span>[W/Up] Jump</span>
+                <span>[S/Down] Slide</span>
+                <span>[A/D/Left/Right] Move</span>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over" class="screen hidden">
+            <div class="glass-panel danger">
+                <h1 class="game-over-title">SYSTEM <span class="text-danger">FAILURE</span></h1>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="label">SCORE</span>
+                        <span id="final-score" class="value">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">COINS</span>
+                        <span id="final-coins" class="value">0</span>
+                    </div>
+                </div>
+                <!-- Optional 'New High Score' alert -->
+                <div id="new-high-score-alert" class="hidden alert-glow">NEW HIGH SCORE!</div>
+                <button id="restart-btn" class="glow-btn danger-btn">REBOOT</button>
+                <button id="menu-btn" class="secondary-btn">MAIN MENU</button>
+            </div>
+        </div>
+
+        <!-- Pause Screen -->
+        <div id="pause-screen" class="screen hidden">
+            <div class="glass-panel">
+                <h1 class="pause-title">PAUSED</h1>
+                <button id="resume-btn" class="glow-btn">RESUME</button>
+                <button id="pause-settings-btn" class="secondary-btn" style="margin-bottom: 1rem;">SETTINGS</button>
+                <button id="quit-btn" class="secondary-btn">QUIT</button>
+            </div>
+        </div>
+
+        <!-- Shop Screen -->
+        <div id="shop-screen" class="screen hidden">
+            <div class="glass-panel shop-panel">
+                <h1 class="shop-title">STORE</h1>
+                <div class="total-coins-display">
+                    TOTAL COINS: <span id="shop-total-coins" class="text-accent">0</span>
+                </div>
+                
+                <div class="skin-grid" id="skin-grid">
+                    <!-- Populated by JS -->
+                </div>
+
+                <button id="shop-back-btn" class="secondary-btn" style="margin-top: 2rem;">BACK TO MENU</button>
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settings-screen" class="screen hidden">
+            <div class="glass-panel settings-panel">
+                <h1 class="shop-title">SETTINGS</h1>
+                
+                <div style="margin: 2rem 0; width: 100%; display: flex; flex-direction: column; gap: 1rem;">
+                    <button id="toggle-sound-btn" class="glow-btn" style="width:100%;">SOUND: ON</button>
+                </div>
+
+                <button id="settings-back-btn" class="secondary-btn" style="width:100%;">BACK TO MENU</button>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Main Game Logic -->
+    <script src="script.js"></script>
+</body>
+</html>
